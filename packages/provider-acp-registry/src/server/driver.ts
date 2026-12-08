@@ -72,6 +72,7 @@ import {
   makeAcpRegistryLearnedModelOptionsStore,
   withAcpRegistryLearnedModelOptions,
 } from "./learnedModelOptions.ts";
+import { COPILOT_FUSION_MODEL, withCopilotFusionModel } from "./copilotAcp.ts";
 
 const DRIVER_KIND = ProviderDriverKind.make("acpRegistry");
 const decodeSettings = Schema.decodeSync(AcpRegistrySettings);
@@ -203,7 +204,14 @@ function modelsFromDiscovery(
           ...(model.id === discovery?.currentModelId ? { isDefault: true } : {}),
           capabilities: capabilitiesFor(model),
         }));
-  return providerModelsFromSettings(builtInModels, customModels, capabilities);
+  const fusion = customModels.includes(COPILOT_FUSION_MODEL)
+    ? [{ ...COPILOT_FUSION_MODEL, isCustom: false, capabilities }]
+    : [];
+  return providerModelsFromSettings(
+    [...builtInModels, ...fusion],
+    customModels.filter((model) => model !== COPILOT_FUSION_MODEL),
+    capabilities,
+  );
 }
 
 function acpRegistrySnapshotReadiness(
@@ -660,7 +668,10 @@ export const AcpRegistryDriver: ProviderDriver<AcpRegistrySettings, AcpRegistryD
       accentColor,
       continuationKey: continuationIdentity.continuationKey,
     };
-    const effectiveConfig = { ...config, enabled } satisfies AcpRegistrySettings;
+    const effectiveConfig = withCopilotFusionModel({
+      ...config,
+      enabled,
+    } satisfies AcpRegistrySettings);
     const processEnvironment = yield* mergeProviderInstanceEnvironment(
       environment,
       hostEnvironment,
@@ -671,7 +682,7 @@ export const AcpRegistryDriver: ProviderDriver<AcpRegistrySettings, AcpRegistryD
       accentColor,
       environment,
       enabled,
-      config,
+      config: effectiveConfig,
     }).pipe(
       Effect.mapError(
         (cause) =>

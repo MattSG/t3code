@@ -2,11 +2,27 @@ import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
 import type * as AcpSchema from "effect-acp/compat";
 import * as AcpErrors from "effect-acp/errors";
+import type { AcpRegistrySettings } from "../settings.ts";
 import type { AcpToolCallState } from "@t3tools/provider-acp/server/runtimeModel";
 import type {
   AcpAdapterV2ExtensionContext,
   AcpAdapterV2SubagentUpdate,
 } from "@t3tools/provider-acp/server/adapter";
+
+// Local installs launch the `copilot` binary directly with no registry id.
+export const isCopilotAgent = (settings: AcpRegistrySettings) =>
+  (settings.source !== "local" && settings.agentId === "github-copilot-cli") ||
+  (settings.source === "local" &&
+    /^copilot(\.exe|\.cmd)?$/i.test(settings.commandPath.split(/[\\/]/).pop() ?? ""));
+
+// Copilot's ACP catalog omits Fusion, its router, though session/set_model accepts "fusion"
+// (Standard tier). High and Max are launch-only (`--fusion-tier`), not model ids.
+// Carried through customModels by identity so the driver lists it as a built-in model.
+export const COPILOT_FUSION_MODEL = { slug: "fusion", name: "Copilot Fusion" };
+export const withCopilotFusionModel = <S extends AcpRegistrySettings>(settings: S): S =>
+  isCopilotAgent(settings)
+    ? { ...settings, customModels: [...settings.customModels, COPILOT_FUSION_MODEL] }
+    : settings;
 
 // The opt-in raw feed identifies each chunk by the preceding assistant.*_delta task call id.
 

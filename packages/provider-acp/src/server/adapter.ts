@@ -10064,11 +10064,10 @@ export const makeAcpAdapterV2 = Effect.fn("makeAcpAdapterV2")(function* (
                 })
                 .pipe(Effect.mapError(rejectedModel));
             } else if (
-              modelState != null &&
-              (isCustomModel ||
-                modelState.availableModels.some((model) => model.modelId === requestedModel))
+              isCustomModel ||
+              modelState?.availableModels.some((model) => model.modelId === requestedModel)
             ) {
-              if (modelState.currentModelId !== requestedModel) {
+              if (modelState?.currentModelId !== requestedModel) {
                 yield* runtime.setSessionModel(requestedModel).pipe(Effect.mapError(rejectedModel));
               }
             } else {
